@@ -12,201 +12,202 @@ defaults:
     healthcheck:
       rewriteTarget: /health
   secrets:
-    - name: sealk-mongo
-    - name: sealk-elastic-search
-    - name: sealk-application-service-account
-      mounted: true
-    - name: sealk-customer-email-password
-    - name: sealk-backend-admin-password
-    - name: sealk-jwt-public-key
-    - name: sealk-jwt-secret-key
-    - name: sealk-slack-token
+  - name: sealk-mongo
+  - name: sealk-elastic-search
+  - name: sealk-application-service-account
+    mounted: true
+  - name: sealk-customer-email-password
+  - name: sealk-backend-admin-password
+  - name: sealk-jwt-public-key
+  - name: sealk-jwt-secret-key
+  - name: sealk-slack-token
   default_port: 8000
   volumes:
-    - name: conf-dir
-    - name: logs-dir
-    - name: work-dir
-    - name: static-dir
+  - name: conf-dir
+  - name: logs-dir
+  - name: work-dir
+  - name: static-dir
   initContainers:
-    - name: sync-static-files
-      imageTag: google/cloud-sdk:latest
-      command: ["/bin/bash", "/tmp/sync-static-files.sh"]
-      env:
-        - name: GCLOUD_CREDENTIALS_PATH
-          value: /tmp/key.json
-        - name: CLOUD_PLATFORM_PROJECT_ID
-          value: sealk-dev-ds01
-        - name: GCP_BUCKET_PATH
-          value: gs://sk-deu1-staticfiles
-      volumeMounts:
-        - name: static-file-script
-          path: /tmp/sync-static-files.sh
-          subPath: sync-static-files.sh
-        - name: static-dir
-          path: /static
-        - name: sealk-application-service-account
-          path: /tmp/key.json
-          subPath: key.json
-    - name: sub-configs
-      imageTag: python:3.12-slim
-      command: ["/bin/bash", "-c"]
-      args: ["pip3 install pyyaml; python3 /tmp/sub-configs.py"]
-      env:
-        - name: INPUT_FILE
-          value: authentication.yml
-        - name: OUTPUT_FILE
-          value: authentication.yml
-      volumeMounts:
-        - name: authentication-config
-          path: /tmp/authentication.yml
-          subPath: authentication.yaml
-        - name: sub-configs
-          path: /tmp/sub-configs.py
-          subPath: sub-configs.py
-        - name: conf-dir
-          path: /app/conf
-  containers:
-    - name: sk-authentication-service
-      imageTag: harbor.dsite.io/sealk/sealk-ops/docker-applications-registry/authentication_service:ds-0.0.3
-      resources:
-        requests:
-          memory: "1Gi"
-          cpu: "1"
-        limits:
-          memory: "4Gi"
-          cpu: "4"
-      readinessProbe:
-        path: /health
-      livenessProbe:
-        path: /health
-      volumeMounts:
-        - name: conf-dir
-          path: /app/conf
-        - name: logs-dir
-          path: /logs
-        - name: work-dir
-          path: /workdir
-        - name: static-dir
-          path: /app/data/resources/static
-        - name: sealk-application-service-account
-          path: /workdir/key.json
-          subPath: key.json
-  configMaps:
-    - name: authentication-config
-      mounted: True
-      files:
-        - services/sk-authentication-service/dev/authentication.yaml
+  - name: sync-static-files
+    imageTag: google/cloud-sdk:latest
+    command: ["/bin/bash", "/tmp/sync-static-files.sh"]
+    env:
+    - name: GCLOUD_CREDENTIALS_PATH
+      value: /tmp/key.json
+    - name: CLOUD_PLATFORM_PROJECT_ID
+      value: sealk-dev-ds01
+    - name: GCP_BUCKET_PATH
+      value: gs://sk-deu1-staticfiles
+    volumeMounts:
     - name: static-file-script
-      mounted: True
-      files:
-        - services/sk-authentication-service/sync-static-files.sh
+      path: /tmp/sync-static-files.sh
+      subPath: sync-static-files.sh
+    - name: static-dir
+      path: /static
+    - name: sealk-application-service-account
+      path: /tmp/key.json
+      subPath: key.json
+  - name: sub-configs
+    imageTag: python:3.12-slim
+    command: ["/bin/bash", "-c"]
+    args: ["pip3 install pyyaml; python3 /tmp/sub-configs.py"]
+    env:
+    - name: INPUT_FILE
+      value: authentication.yml
+    - name: OUTPUT_FILE
+      value: authentication.yml
+    volumeMounts:
+    - name: authentication-config
+      path: /tmp/authentication.yml
+      subPath: authentication.yaml
     - name: sub-configs
-      mounted: True
-      files:
-        - services/sk-authentication-service/sub-configs.py
+      path: /tmp/sub-configs.py
+      subPath: sub-configs.py
+    - name: conf-dir
+      path: /app/conf
+  containers:
+  - name: sk-authentication-service
+    imageTag: 
+      harbor.dsite.io/sealk/sealk-ops/docker-applications-registry/authentication_service:ds-0.0.3
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "1"
+      limits:
+        memory: "4Gi"
+        cpu: 2
+    readinessProbe:
+      path: /health
+    livenessProbe:
+      path: /health
+    volumeMounts:
+    - name: conf-dir
+      path: /app/conf
+    - name: logs-dir
+      path: /logs
+    - name: work-dir
+      path: /workdir
+    - name: static-dir
+      path: /app/data/resources/static
+    - name: sealk-application-service-account
+      path: /workdir/key.json
+      subPath: key.json
+  configMaps:
+  - name: authentication-config
+    mounted: true
+    files:
+    - services/sk-authentication-service/dev/authentication.yaml
+  - name: static-file-script
+    mounted: true
+    files:
+    - services/sk-authentication-service/sync-static-files.sh
+  - name: sub-configs
+    mounted: true
+    files:
+    - services/sk-authentication-service/sub-configs.py
 
 sk-seu1-stateless:
   initContainers:
-    - name: sync-static-files
-      imageTag: google/cloud-sdk:latest
-      command: ["/bin/bash", "/tmp/sync-static-files.sh"]
-      env:
-        - name: GCLOUD_CREDENTIALS_PATH
-          value: /tmp/key.json
-        - name: CLOUD_PLATFORM_PROJECT_ID
-          value: sealk-stage-ds01
-        - name: GCP_BUCKET_PATH
-          value: gs://sk-seu1-staticfiles
-      volumeMounts:
-        - name: static-file-script
-          path: /tmp/sync-static-files.sh
-          subPath: sync-static-files.sh
-        - name: static-dir
-          path: /static
-        - name: sealk-application-service-account
-          path: /tmp/key.json
-          subPath: key.json
-    - name: sub-configs
-      imageTag: python:3.12-slim
-      command: ["/bin/bash", "-c"]
-      args: ["pip3 install pyyaml; python3 /tmp/sub-configs.py"]
-      env:
-        - name: INPUT_FILE
-          value: authentication.yml
-        - name: OUTPUT_FILE
-          value: authentication.yml
-      volumeMounts:
-        - name: authentication-config
-          path: /tmp/authentication.yml
-          subPath: authentication.yaml
-        - name: sub-configs
-          path: /tmp/sub-configs.py
-          subPath: sub-configs.py
-        - name: conf-dir
-          path: /app/conf
-  configMaps:
-    - name: authentication-config
-      mounted: True
-      files:
-        - services/sk-authentication-service/stage/authentication.yaml
+  - name: sync-static-files
+    imageTag: google/cloud-sdk:latest
+    command: ["/bin/bash", "/tmp/sync-static-files.sh"]
+    env:
+    - name: GCLOUD_CREDENTIALS_PATH
+      value: /tmp/key.json
+    - name: CLOUD_PLATFORM_PROJECT_ID
+      value: sealk-stage-ds01
+    - name: GCP_BUCKET_PATH
+      value: gs://sk-seu1-staticfiles
+    volumeMounts:
     - name: static-file-script
-      mounted: True
-      files:
-        - services/sk-authentication-service/sync-static-files.sh
+      path: /tmp/sync-static-files.sh
+      subPath: sync-static-files.sh
+    - name: static-dir
+      path: /static
+    - name: sealk-application-service-account
+      path: /tmp/key.json
+      subPath: key.json
+  - name: sub-configs
+    imageTag: python:3.12-slim
+    command: ["/bin/bash", "-c"]
+    args: ["pip3 install pyyaml; python3 /tmp/sub-configs.py"]
+    env:
+    - name: INPUT_FILE
+      value: authentication.yml
+    - name: OUTPUT_FILE
+      value: authentication.yml
+    volumeMounts:
+    - name: authentication-config
+      path: /tmp/authentication.yml
+      subPath: authentication.yaml
     - name: sub-configs
-      mounted: True
-      files:
-        - services/sk-authentication-service/sub-configs.py
+      path: /tmp/sub-configs.py
+      subPath: sub-configs.py
+    - name: conf-dir
+      path: /app/conf
+  configMaps:
+  - name: authentication-config
+    mounted: true
+    files:
+    - services/sk-authentication-service/stage/authentication.yaml
+  - name: static-file-script
+    mounted: true
+    files:
+    - services/sk-authentication-service/sync-static-files.sh
+  - name: sub-configs
+    mounted: true
+    files:
+    - services/sk-authentication-service/sub-configs.py
 
 sk-peu1-stateless:
   initContainers:
-    - name: sync-static-files
-      imageTag: google/cloud-sdk:latest
-      command: ["/bin/bash", "/tmp/sync-static-files.sh"]
-      env:
-        - name: GCLOUD_CREDENTIALS_PATH
-          value: /tmp/key.json
-        - name: CLOUD_PLATFORM_PROJECT_ID
-          value: sealk-prod-ds01
-        - name: GCP_BUCKET_PATH
-          value: gs://sk-peu1-staticfiles
-      volumeMounts:
-        - name: static-file-script
-          path: /tmp/sync-static-files.sh
-          subPath: sync-static-files.sh
-        - name: static-dir
-          path: /static
-        - name: sealk-application-service-account
-          path: /tmp/key.json
-          subPath: key.json
-    - name: sub-configs
-      imageTag: python:3.12-slim
-      command: ["/bin/bash", "-c"]
-      args: ["pip3 install pyyaml; python3 /tmp/sub-configs.py"]
-      env:
-        - name: INPUT_FILE
-          value: authentication.yml
-        - name: OUTPUT_FILE
-          value: authentication.yml
-      volumeMounts:
-        - name: authentication-config
-          path: /tmp/authentication.yml
-          subPath: authentication.yaml
-        - name: sub-configs
-          path: /tmp/sub-configs.py
-          subPath: sub-configs.py
-        - name: conf-dir
-          path: /app/conf
-  configMaps:
-    - name: authentication-config
-      mounted: True
-      files:
-        - services/sk-authentication-service/prod/authentication.yaml
+  - name: sync-static-files
+    imageTag: google/cloud-sdk:latest
+    command: ["/bin/bash", "/tmp/sync-static-files.sh"]
+    env:
+    - name: GCLOUD_CREDENTIALS_PATH
+      value: /tmp/key.json
+    - name: CLOUD_PLATFORM_PROJECT_ID
+      value: sealk-prod-ds01
+    - name: GCP_BUCKET_PATH
+      value: gs://sk-peu1-staticfiles
+    volumeMounts:
     - name: static-file-script
-      mounted: True
-      files:
-        - services/sk-authentication-service/sync-static-files.sh
+      path: /tmp/sync-static-files.sh
+      subPath: sync-static-files.sh
+    - name: static-dir
+      path: /static
+    - name: sealk-application-service-account
+      path: /tmp/key.json
+      subPath: key.json
+  - name: sub-configs
+    imageTag: python:3.12-slim
+    command: ["/bin/bash", "-c"]
+    args: ["pip3 install pyyaml; python3 /tmp/sub-configs.py"]
+    env:
+    - name: INPUT_FILE
+      value: authentication.yml
+    - name: OUTPUT_FILE
+      value: authentication.yml
+    volumeMounts:
+    - name: authentication-config
+      path: /tmp/authentication.yml
+      subPath: authentication.yaml
     - name: sub-configs
-      mounted: True
-      files:
-        - services/sk-authentication-service/sub-configs.py
+      path: /tmp/sub-configs.py
+      subPath: sub-configs.py
+    - name: conf-dir
+      path: /app/conf
+  configMaps:
+  - name: authentication-config
+    mounted: true
+    files:
+    - services/sk-authentication-service/prod/authentication.yaml
+  - name: static-file-script
+    mounted: true
+    files:
+    - services/sk-authentication-service/sync-static-files.sh
+  - name: sub-configs
+    mounted: true
+    files:
+    - services/sk-authentication-service/sub-configs.py
